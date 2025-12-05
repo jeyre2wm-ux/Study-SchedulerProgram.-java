@@ -1,0 +1,125 @@
+// StudySchedulerProgram.java
+// Purpose: This program helps a student create a daily study schedule
+// based on subjects, deadlines, available time, and preferred study block size.
+// It prioritizes subjects with sooner deadlines and divides time into blocks.
+
+// Import necessary libraries
+import java.util.*;
+
+public class StudySchedulerProgram {
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        // Step 1: Collect input data from user
+        // Ask for subjects
+        System.out.println("Enter the number of subjects:");
+        int numSubjects = scanner.nextInt();
+        scanner.nextLine(); // consume leftover newline
+
+        List<String> subjects = new ArrayList<>();
+        Map<String, Integer> deadlines = new HashMap<>();
+
+        // Loop to collect subject names and deadlines
+        for (int i = 0; i < numSubjects; i++) {
+            System.out.println("Enter subject name:");
+            String subject = scanner.nextLine();
+            subjects.add(subject);
+
+            System.out.println("Enter days until exam for " + subject + ":");
+            int daysUntilExam = scanner.nextInt();
+            scanner.nextLine(); // consume newline
+            deadlines.put(subject, daysUntilExam);
+        }
+
+        // Ask for available study time per day
+        System.out.println("Enter available study time per day (in hours):");
+        int availableTime = scanner.nextInt();
+
+        // Ask for preferred block size
+        System.out.println("Enter preferred block size (in minutes):");
+        int blockSize = scanner.nextInt();
+
+        // Step 2: Calculate urgency scores for each subject
+        // The fewer days until exam, the higher the urgency
+        Map<String, Integer> urgencyScores = new HashMap<>();
+        for (String subject : subjects) {
+            int days = deadlines.get(subject);
+            int urgency = 100 - days; // simple formula: closer exam = higher score
+            urgencyScores.put(subject, urgency);
+        }
+
+        // Step 3: Allocate study blocks
+        int totalBlocks = (availableTime * 60) / blockSize; // convert hours to minutes
+        List<String> schedule = new ArrayList<>();
+
+        // Distribute blocks based on urgency
+        for (int i = 0; i < totalBlocks; i++) {
+            String chosenSubject = chooseSubjectBasedOnUrgency(subjects, urgencyScores);
+            schedule.add(chosenSubject);
+        }
+
+        // Step 4: Generate daily schedule with times
+        System.out.println("\n--- Your Study Schedule ---");
+        int startHour = 9; // assume starting at 9 AM
+        int startMinute = 0;
+
+        for (String block : schedule) {
+            // Print block start and end time
+            String startTime = String.format("%02d:%02d", startHour, startMinute);
+            int endMinute = startMinute + blockSize;
+            int endHour = startHour;
+
+            // Adjust if minutes roll over past 60
+            if (endMinute >= 60) {
+                endHour += endMinute / 60;
+                endMinute = endMinute % 60;
+            }
+
+            String endTime = String.format("%02d:%02d", endHour, endMinute);
+
+            System.out.println(startTime + " - " + endTime + " : " + block);
+
+            // Add a 15-minute break after each block
+            startMinute = endMinute + 15;
+            startHour = endHour;
+            if (startMinute >= 60) {
+                startHour += startMinute / 60;
+                startMinute = startMinute % 60;
+            }
+        }
+
+        // Step 5: Output summary of time allocation
+        System.out.println("\n--- Summary ---");
+        Map<String, Integer> allocatedTime = allocatedTimePerSubject(schedule, blockSize);
+        for (String subject : allocatedTime.keySet()) {
+            System.out.println(subject + " : " + allocatedTime.get(subject) + " minutes");
+        }
+
+        scanner.close();
+    }
+
+    // Helper method: choose subject based on urgency
+    public static String chooseSubjectBasedOnUrgency(List<String> subjects, Map<String, Integer> urgencyScores) {
+        // Find subject with highest urgency score
+        String chosen = subjects.get(0);
+        int maxScore = urgencyScores.get(chosen);
+
+        for (String subject : subjects) {
+            if (urgencyScores.get(subject) > maxScore) {
+                chosen = subject;
+                maxScore = urgencyScores.get(subject);
+            }
+        }
+        return chosen;
+    }
+
+    // Helper method: calculate total allocated time per subject
+    public static Map<String, Integer> allocatedTimePerSubject(List<String> schedule, int blockSize) {
+        Map<String, Integer> timeMap = new HashMap<>();
+        for (String subject : schedule) {
+            timeMap.put(subject, timeMap.getOrDefault(subject, 0) + blockSize);
+        }
+        return timeMap;
+    }
+}
